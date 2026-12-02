@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#55528D">
+  <title>MetroLink · Puneri Metro Pink Line</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Mukta:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span></div>
+      <div>
+        <h1>MetroLink</h1>
+        <p>Puneri Metro · Pink Line · door to door</p>
+      </div>
+    </div>
+    <div class="points-pill" id="pointsPill" title="Your Metro Points">★ <b id="pointsTop">0</b> pts</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="plan" role="tab">Plan trip</button>
+    <button class="tab" data-tab="stations" role="tab">Stations</button>
+    <button class="tab" data-tab="points" role="tab">Metro Points</button>
+  </nav>
+
+  <main class="layout">
+    <section class="panel">
+      <!-- PLAN -->
+      <div class="view active" id="view-plan">
+        <div class="card ask">
+          <label for="askInput" class="ask-label">Where do you want to go?</label>
+          <div class="langs" role="group" aria-label="Voice language">
+            <button class="chip on" data-lang="en-IN">English</button>
+            <button class="chip" data-lang="hi-IN">हिंदी</button>
+            <button class="chip" data-lang="mr-IN">मराठी</button>
+          </div>
+          <div class="ask-row">
+            <textarea id="askInput" rows="2" placeholder="e.g. I'm in Baner, need to reach Hinjewadi Phase 3 by 9:30"></textarea>
+            <button class="icon-btn" id="micBtn" title="Speak" aria-label="Speak">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12Z"/></svg>
+            </button>
+          </div>
+          <div class="ask-actions">
+            <button class="btn primary" id="askBtn">Plan my trip</button>
+            <label class="btn ghost" id="scanBtn" title="Read a station sign or map with Gemini">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+              Scan sign
+              <input type="file" accept="image/*" capture="environment" id="scanInput" hidden>
+            </label>
+          </div>
+          <div class="examples" id="examples"></div>
+        </div>
+
+        <div id="status" class="status" hidden></div>
+
+        <div id="result" hidden>
+          <div class="card reply">
+            <div class="reply-head"><span class="badge" id="sourceBadge">Gemini</span><span class="muted" id="parsedLine"></span></div>
+            <p id="replyText"></p>
+          </div>
+
+          <div class="card">
+            <div class="times">
+              <div><span class="muted">Leave by</span><b id="leaveBy">--:--</b></div>
+              <div class="arrow">→</div>
+              <div><span class="muted">Arrive</span><b id="arriveAt">--:--</b></div>
+              <div class="total"><span class="muted">Total</span><b id="totalMin">--</b></div>
+            </div>
+            <ol class="legs" id="legs"></ol>
+          </div>
+
+          <div class="card">
+            <h3>Metro vs cab vs bike</h3>
+            <div class="compare" id="compare"></div>
+            <p class="save" id="saveLine"></p>
+          </div>
+
+          <div class="card trip-actions">
+            <div>
+              <b id="earnLine">Earn points</b>
+              <p class="muted small">Points are added when you finish the trip.</p>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="tripBtn">Start trip</button>
+              <button class="btn ghost" id="shareBtn">Share my trip</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATIONS -->
+      <div class="view" id="view-stations">
+        <div class="card">
+          <h3>Pink Line stations</h3>
+          <p class="muted small">Tap a station for exits, lifts, parking, feeders and shops.</p>
+          <ul class="station-list" id="stationList"></ul>
+        </div>
+        <div class="card" id="stationDetail" hidden></div>
+      </div>
+
+      <!-- POINTS -->
+      <div class="view" id="view-points">
+        <div class="card points-hero">
+          <div>
+            <span class="muted">Your balance</span>
+            <div class="big"><span id="pointsBig">0</span> <small>points</small></div>
+          </div>
+          <p class="small">Every metro ride earns points. Spend them at shops inside metro stations.</p>
+        </div>
+        <div class="card">
+          <h3>Spend at station shops</h3>
+          <div class="shops" id="shopGrid"></div>
+        </div>
+        <div class="card">
+          <h3>History</h3>
+          <ul class="history" id="history"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-wrap">
+      <div id="map" aria-label="Map"></div>
+      <div class="map-legend"><span class="sw pink"></span>Pink Line <span class="sw dash"></span>Walk / auto</div>
+    </section>
+  </main>
+
+  <footer class="foot">Demo data: station positions, exits, fares and shops are samples. Fares and times are estimates. <span id="engine"></span></footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <button class="close" id="modalClose" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
